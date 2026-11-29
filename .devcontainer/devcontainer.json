@@ -14,10 +14,10 @@
   },
   "onCreateCommand": "npm install -g @anthropic-ai/claude-code@2.1.323",
   "postCreateCommand": "node scripts/trust-claude.mjs",
-  "postStartCommand": "node scripts/start-page.mjs; node .devcontainer/knowvel.mjs start",
+  "postStartCommand": "node scripts/start-page.mjs; bash .devcontainer/knowvel.sh start",
   "postAttachCommand": {
-    "preview": "node .devcontainer/knowvel.mjs serve",
-    "start": "node .devcontainer/knowvel.mjs attach; node scripts/open-start.mjs"
+    "preview": "node --watch .knowvel/server.mjs",
+    "start": "bash .devcontainer/knowvel.sh attach; node scripts/open-start.mjs"
   },
   "forwardPorts": [3000],
   "portsAttributes": {
