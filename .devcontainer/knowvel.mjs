@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, w
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-const SOURCE = 'https://codeload.github.com/asuparabacon100/handson-delivery-trial/tar.gz/refs/heads/main';
+const OWNER_REPO = 'asuparabacon100/handson-delivery-trial';
 const TIMEOUT_MS = 20_000;
 
 const base = join(homedir(), '.knowvel');
@@ -33,7 +33,20 @@ async function update() {
   }
   const tmp = mkdtempSync(join(base, 'new-'));
   try {
-    const res = await fetch(SOURCE, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    // 最新のコミットを git で確かめる（ブランチ名の tar.gz は、push の直後に古いものが返ることがあるため）
+    const ls = spawnSync('git', ['ls-remote', `https://github.com/${OWNER_REPO}`, 'refs/heads/main'], {
+      encoding: 'utf8',
+      timeout: TIMEOUT_MS,
+      env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+    });
+    const sha = (ls.stdout ?? '').split(/\s/)[0];
+    if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error('最新の版を確かめられない');
+    const shaFile = join(current, '.knowvel-sha');
+    if (existsSync(shaFile) && readFileSync(shaFile, 'utf8') === sha) {
+      log(`最新の版のまま（${sha.slice(0, 7)}）`);
+      return;
+    }
+    const res = await fetch(`https://codeload.github.com/${OWNER_REPO}/tar.gz/${sha}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const archive = join(tmp, 'src.tar.gz');
     writeFileSync(archive, Buffer.from(await res.arrayBuffer()));
@@ -41,11 +54,15 @@ async function update() {
     mkdirSync(dir);
     const tar = spawnSync('tar', ['-xzf', archive, '-C', dir, '--strip-components=1']);
     if (tar.status !== 0 || !existsSync(join(dir, 'run.mjs'))) throw new Error('展開できない');
+    // 書き間違いのある版は使わない（前の版のまま動かす）
+    const check = spawnSync(process.execPath, ['--check', join(dir, 'run.mjs')]);
+    if (check.status !== 0) throw new Error(`新しい版（${sha.slice(0, 7)}）の run.mjs に書き間違いがある`);
+    writeFileSync(join(dir, '.knowvel-sha'), sha);
     const old = join(base, `old-${Date.now()}`);
     if (existsSync(current)) renameSync(current, old);
     renameSync(dir, current);
     rmSync(old, { recursive: true, force: true });
-    log('取り込んだ');
+    log(`取り込んだ（${sha.slice(0, 7)}）`);
   } catch (error) {
     log(`取り込めなかったため、${existsSync(current) ? '前の版' : '何もしない形'}で続ける（${error.message}）`);
   } finally {

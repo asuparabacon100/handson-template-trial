@@ -17,8 +17,7 @@
   "postStartCommand": "node scripts/start-page.mjs; node .devcontainer/knowvel.mjs start",
   "postAttachCommand": {
     "preview": "node .devcontainer/knowvel.mjs serve",
-    "start": "node scripts/open-start.mjs",
-    "knowvel": "node .devcontainer/knowvel.mjs attach"
+    "start": "node .devcontainer/knowvel.mjs attach; node scripts/open-start.mjs"
   },
   "forwardPorts": [3000],
   "portsAttributes": {
