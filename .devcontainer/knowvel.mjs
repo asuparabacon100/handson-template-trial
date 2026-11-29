@@ -8,7 +8,7 @@
 // 取れないとき（通信の失敗・時間切れ）は、前に取り込んだものをそのまま使う。何も無ければ何もしない。
 // 何が起きても、Codespace の起動は止めない（必ず終了コード0で終わる）。
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -64,16 +64,40 @@ function run(args, options = {}) {
 
 try {
   if (phase === 'serve') {
+    // 接続のたびに呼ばれる。前の接続で起動したサーバーが残っていれば止めてから起動する（ポート3000の取り合いを防ぐ）。
+    const pidFile = join(base, 'serve.pid');
+    mkdirSync(base, { recursive: true });
+    try {
+      const old = Number(readFileSync(pidFile, 'utf8'));
+      if (old) process.kill(-old, 'SIGTERM'); // 前のサーバー（--watch と、その子）をまとめて止める
+    } catch {}
+    for (let i = 0; i < 50; i++) {
+      // ポートが空くのを待つ（最大5秒）
+      const free = await fetch('http://127.0.0.1:3000/', { signal: AbortSignal.timeout(300) }).then(() => false, () => true);
+      if (free) break;
+      await sleep(100);
+    }
     // 起動時の取り込み（start）が済むのを少し待つ。Knowvel のサーバーが無ければ、テンプレートのサーバーで動かす。
     const server = join(base, 'bin', 'server.mjs');
     for (let i = 0; i < 30 && !existsSync(server); i++) await sleep(1000);
     const target = existsSync(server) ? server : join(workspace, '.devcontainer', 'server.mjs');
     log(`プレビューのサーバー: ${target}`);
-    // --watch：サーバーのファイルが差し替えられたら、自動で起動し直す
-    spawn(process.execPath, ['--watch', target], {
+    // --watch：サーバーのファイルが差し替えられたら、自動で起動し直す。detached：まとめて止められるよう、別のグループにする
+    const child = spawn(process.execPath, ['--watch', target], {
       stdio: 'inherit',
+      detached: true,
       env: { ...process.env, KNOWVEL_WORKSPACE: workspace },
-    }).on('exit', (code) => process.exit(code ?? 0));
+    });
+    writeFileSync(pidFile, String(child.pid));
+    child.on('exit', (code) => process.exit(code ?? 0));
+    const stop = () => {
+      try {
+        process.kill(-child.pid, 'SIGTERM');
+      } catch {}
+      process.exit(0);
+    };
+    process.on('SIGTERM', stop);
+    process.on('SIGHUP', stop);
   } else {
     await update();
     const entry = join(current, 'run.mjs');
