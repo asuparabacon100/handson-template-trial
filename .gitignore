@@ -1,0 +1,6 @@
+node_modules/
+.env
+.env.*
+.DS_Store
+START.md
+.devcontainer/.knowvel-delivered.json

@@ -1,0 +1,55 @@
+{
+  "name": "配信の試験（テンプレート）",
+  "build": { "dockerfile": "Dockerfile" },
+  "containerEnv": {
+    "ANTHROPIC_BASE_URL": "https://openrouter.ai/api",
+    "ANTHROPIC_API_KEY": "",
+    "ANTHROPIC_MODEL": "anthropic/claude-haiku-5.5",
+    "CLAUDE_CODE_PROMPT_CACHE_TTL": "1h",
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "100000",
+    "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "32000",
+    "CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION": "false",
+    "CLAUDE_CODE_ENABLE_AWAY_SUMMARY": "0",
+    "DISABLE_AUTOUPDATER": "1"
+  },
+  "onCreateCommand": "npm install -g @anthropic-ai/claude-code@2.1.323",
+  "postCreateCommand": "node scripts/trust-claude.mjs",
+  "postStartCommand": "node scripts/start-page.mjs; node .devcontainer/knowvel.mjs start",
+  "postAttachCommand": {
+    "preview": "node .devcontainer/knowvel.mjs serve",
+    "start": "node scripts/open-start.mjs",
+    "knowvel": "node .devcontainer/knowvel.mjs attach"
+  },
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": {
+      "label": "プレビュー",
+      "onAutoForward": "openPreview"
+    }
+  },
+  "otherPortsAttributes": {
+    "onAutoForward": "ignore"
+  },
+  "secrets": {
+    "ANTHROPIC_AUTH_TOKEN": {
+      "description": "授業で配布されたClaude用のキーを貼り付けてください。他の人に見せないでください。"
+    }
+  },
+  "customizations": {
+    "codespaces": {
+      "openFiles": []
+    },
+    "vscode": {
+      "extensions": ["anthropic.claude-code@2.1.323"],
+      "settings": {
+        "extensions.autoUpdate": false,
+        "claudeCode.disableLoginPrompt": true,
+        "claudeCode.preferredLocation": "sidebar",
+        "chat.disableAIFeatures": true,
+        "workbench.editorAssociations": {
+          "START.md": "vscode.markdown.preview.editor"
+        }
+      }
+    }
+  }
+}
