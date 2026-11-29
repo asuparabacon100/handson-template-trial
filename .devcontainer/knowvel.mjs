@@ -10,6 +10,7 @@
 // 取れないとき（通信の失敗・時間切れ・壊れた版）は、前に取り込んだものをそのまま使う。何も無ければ何もしない。
 // 何が起きても、Codespace の起動は止めない（必ず終了コード0で、時間の上限つきで終わる）。
 // 記録は ~/.knowvel/knowvel.log、プレビューのサーバーの出力は ~/.knowvel/server.log に残す。
+// プレビューのサーバーは、作る場所の .knowvel/server.mjs を起動する（最初の版はテンプレートに入れ、配信で上書きする）。
 //
 // 配布元のリポジトリとの約束（後から変えられないので、ここに書いておく）：
 //   run.mjs           必須。node run.mjs <引数...> で実行する。node run.mjs selftest は、問題がなければ終了コード0で
@@ -235,10 +236,13 @@ async function builtinServe() {
       if (free) break;
       await sleep(100);
     }
-    // 起動時の取り込み（start）が済むのを少し待つ。Knowvel のサーバーが無ければ、テンプレートのサーバーで動かす。
-    const server = join(base, 'bin', 'server.mjs');
-    for (let i = 0; i < 30 && !existsSync(server); i++) await sleep(1000);
-    const target = existsSync(server) ? server : join(workspace, '.devcontainer', 'server.mjs');
+    // サーバーは作る場所の .knowvel/server.mjs の1つだけ。テンプレートに最初の版が入っていて、配信で上書きされる
+    // （作る場所にあるので、リビルドしても最後に届いた版が残る）。
+    const target = join(workspace, '.knowvel', 'server.mjs');
+    if (!existsSync(target)) {
+      log(`プレビューのサーバーが見つからない（${target}）`);
+      return;
+    }
     const out = openSync(join(base, 'server.log'), 'a');
     // --watch：サーバーのファイルが差し替えられたら、自動で起動し直す。detached：まとめて止められるよう、別のグループにする
     const child = spawn(process.execPath, ['--watch', target], {

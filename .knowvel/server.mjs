@@ -1,11 +1,12 @@
-// 予備のプレビュー用のサーバー（http://localhost:3000/）。Knowvel のサーバーを取り込めなかったときだけ使う。ファイルが変わると、開いているページを再読み込みする。
+// プレビュー用のサーバー（http://localhost:3000/）。Knowvel が配る版。ファイルが変わると、開いているページを再読み込みする。
+// /api/<名前> は、作る場所の api/<名前>.mjs の default export（(request, response) => {...}）で応える。
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { pathToFileURL } from 'node:url';
 
 const port = Number(process.env.PORT ?? 3000);
-const root = join(process.env.KNOWVEL_WORKSPACE ?? fileURLToPath(new URL('..', import.meta.url)), sep);
+const root = join(process.env.KNOWVEL_WORKSPACE ?? process.cwd(), sep);
 
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -76,7 +77,33 @@ function withReload(body) {
   return Buffer.from(html.slice(0, at) + reloadScript + html.slice(at), 'latin1');
 }
 
+async function handleApi(name, request, response) {
+  if (!/^[A-Za-z0-9_-]+$/.test(name)) return response.writeHead(404).end('Not found');
+  const file = join(root, 'api', `${name}.mjs`);
+  let info;
+  try {
+    info = await stat(file);
+  } catch {
+    return response.writeHead(404).end('Not found');
+  }
+  try {
+    // ファイルを直したら読み直す（更新時刻を付けて import する）
+    const { default: handler } = await import(`${pathToFileURL(file).href}?v=${info.mtimeMs}`);
+    await handler(request, response);
+  } catch (error) {
+    console.error(`api/${name}.mjs:`, error);
+    if (!response.headersSent) response.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+    response.end(`api/${name}.mjs でエラー: ${error.message}`);
+  }
+}
+
 createServer(async (request, response) => {
+  const apiMatch = /^\/api\/([^/?]+)/.exec(request.url ?? '');
+  if (apiMatch) {
+    await handleApi(apiMatch[1], request, response);
+    return;
+  }
+
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     response.writeHead(405).end('Method not allowed');
     return;
