@@ -47,6 +47,15 @@
         "chat.disableAIFeatures": true,
         "workbench.editorAssociations": {
           "START.md": "vscode.markdown.preview.editor"
+        },
+        "files.exclude": {
+          ".devcontainer": true,
+          ".github": true,
+          ".claude": true,
+          ".vscode": true,
+          ".gitignore": true,
+          ".knowvel": true,
+          "scripts": true
         }
       }
     }
