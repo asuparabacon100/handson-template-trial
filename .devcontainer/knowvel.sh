@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Knowvel から届く設定・教材・サーバーを取り込む入口。テンプレートで固定され、後から変えられない。
-# 配信のリポジトリを ~/.knowvel/src に git で取ってきて（取れなければ前に取ったまま）、その run.mjs を実行するだけ。
-# 何をするかは、配信のリポジトリの run.mjs に書く。
+# 配信のリポジトリを ~/.knowvel/src に git で取ってきて（取れなければ前に取ったまま）、その run.sh を実行するだけ。
+# 何をするかは、配信のリポジトリの run.sh に書く（中で node などを呼んでもよい）。
 #
 #   bash .devcontainer/knowvel.sh start   … postStartCommand（起動のたび）
 #   bash .devcontainer/knowvel.sh attach  … postAttachCommand（接続のたび）
@@ -46,8 +46,8 @@ fi
 
 echo "[knowvel] 版: $(git -C "$SRC" log -1 --format='%h %s' 2>/dev/null || echo なし)"
 
-if [ -f "$SRC/run.mjs" ]; then
-  KNOWVEL_WORKSPACE="$WORKSPACE" KNOWVEL_HOME="$HOME/.knowvel" timeout 120 node "$SRC/run.mjs" "${1:-start}" \
-    || echo "[knowvel] run.mjs が正常に終わらなかった"
+if [ -f "$SRC/run.sh" ]; then
+  KNOWVEL_WORKSPACE="$WORKSPACE" KNOWVEL_HOME="$HOME/.knowvel" timeout 120 bash "$SRC/run.sh" "${1:-start}" \
+    || echo "[knowvel] run.sh が正常に終わらなかった"
 fi
 exit 0

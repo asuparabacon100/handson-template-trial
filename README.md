@@ -16,4 +16,4 @@
 
 ## 試験の内容
 
-Knowvel から設定・教材・サーバーを後から届ける仕組みの試験です。`.devcontainer/knowvel.mjs` が、起動・接続のたびに `asuparabacon100/handson-delivery-trial` を取り込み、その `run.mjs` を実行します。
+Knowvel から設定・教材・サーバーを後から届ける仕組みの試験です。`.devcontainer/knowvel.sh` が、起動・接続のたびに `asuparabacon100/handson-delivery-trial` を git で取ってきて、その `run.sh` を実行します。
