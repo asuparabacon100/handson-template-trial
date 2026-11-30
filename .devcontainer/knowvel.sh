@@ -19,6 +19,9 @@ WORKSPACE="$(cd "$(dirname "$0")/.." && pwd)"
 export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=true SSH_ASKPASS=true
 g() { timeout 20 git -c credential.helper= -c core.askPass=true "$@"; }
 
+# 表示先が閉じられていても（ターミナルを閉じたなど）、止まらずに最後まで進める
+trap '' PIPE
+
 mkdir -p "$HOME/.knowvel"
 
 # 前に取ったものが壊れていたら、取り直す
