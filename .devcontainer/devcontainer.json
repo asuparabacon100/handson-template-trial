@@ -12,7 +12,6 @@
     "CLAUDE_CODE_ENABLE_AWAY_SUMMARY": "0",
     "DISABLE_AUTOUPDATER": "1"
   },
-  "onCreateCommand": "npm install -g @anthropic-ai/claude-code@2.1.323",
   "postCreateCommand": "node scripts/trust-claude.mjs",
   "postStartCommand": "node scripts/start-page.mjs; bash .devcontainer/knowvel.sh start",
   "postAttachCommand": {
