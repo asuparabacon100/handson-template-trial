@@ -148,6 +148,16 @@ createServer(async (request, response) => {
   } catch {
     response.writeHead(404).end('Not found');
   }
-}).listen(port, '127.0.0.1', () => {
-  console.log(`プレビュー: http://localhost:${port}/`);
-});
+})
+  .on('error', (error) => {
+    // 接続のたびに起動されるため、前の接続で起動したサーバーが動いていることがある。
+    // そのときは、エラーにせず終わる（終了コード0なら、node --watch は赤いエラーを出さない）
+    if (error.code === 'EADDRINUSE') {
+      console.log(`プレビューは、すでに動いています: http://localhost:${port}/`);
+      process.exit(0);
+    }
+    throw error;
+  })
+  .listen(port, '127.0.0.1', () => {
+    console.log(`プレビュー: http://localhost:${port}/`);
+  });
